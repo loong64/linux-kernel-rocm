@@ -1,0 +1,22 @@
+From: Donet Tom <donettom@linux.ibm.com>
+Subject: [PATCH] drm/amdkfd: Align expected_queue_size to PAGE_SIZE
+
+Backport upstream commit b01cd158a2f5230b137396c5f8cda3fc780abbc2
+to 6.18, where queue_properties has no metadata_queue_size member.
+
+An AQL queue can be smaller than the system page size, while its
+buffer mapping is rounded to PAGE_SIZE. Align the expected mapping
+size so queue creation can validate it on non-4K page systems.
+
+--- a/drivers/gpu/drm/amd/amdkfd/kfd_queue.c
++++ b/drivers/gpu/drm/amd/amdkfd/kfd_queue.c
+@@ -249,7 +249,7 @@
+ 	    topo_dev->node_props.gfx_target_version >= 70000 &&
+ 	    topo_dev->node_props.gfx_target_version < 90000)
+-		expected_queue_size = properties->queue_size / 2;
++		expected_queue_size = PAGE_ALIGN(properties->queue_size / 2);
+ 	else
+-		expected_queue_size = properties->queue_size;
++		expected_queue_size = PAGE_ALIGN(properties->queue_size);
+ 
+ 	vm = drm_priv_to_vm(pdd->drm_priv);

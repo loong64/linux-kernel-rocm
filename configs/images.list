@@ -1,0 +1,15 @@
+# Target container images for Linux 6.18.15 loongarch64 builds
+# Format: <image> [optional_slug]
+# Lines starting with '#' and blank lines are ignored.
+
+# === DEB systems ===
+ghcr.io/loong64/debian:trixie       debian-trixie
+ghcr.io/loong64/loongnix:25         loongnix-25
+
+# === RPM systems ===
+ghcr.io/loong64/anolis:23           anolis-23
+ghcr.io/loong64/loongnix:23         loongnix-23
+ghcr.io/loong64/kylin:11            kylin-11
+ghcr.io/loong64/opencloudos:9       opencloudos-9
+ghcr.io/loong64/opencloudos:23      opencloudos-23
+ghcr.io/loong64/openeuler:24        openeuler-24
