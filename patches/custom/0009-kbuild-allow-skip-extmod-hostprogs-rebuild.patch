@@ -1,0 +1,20 @@
+Subject: [PATCH] kbuild: allow skipping extmod hostprogs rebuild via env var
+
+When compiling kernel code with a freestanding static LLVM toolchain
+mounted from a different host architecture while HOSTCC is already the
+target container's native gcc, hostprogs under scripts/ are already
+native target binaries and cannot be rebuilt with the freestanding CC.
+Allow setting KBUILD_SKIP_EXTMOD_HOSTPROGS_REBUILD=1 to keep the
+already-built native hostprogs intact.
+
+--- a/scripts/package/install-extmod-build
++++ b/scripts/package/install-extmod-build
+@@ -48,7 +48,7 @@
+ #
+ # This caters to host programs that participate in Kbuild. objtool and
+ # resolve_btfids are out of scope.
+-if [ "${CC}" != "${HOSTCC}" ]; then
++if [ "${CC}" != "${HOSTCC}" ] && [ "${KBUILD_SKIP_EXTMOD_HOSTPROGS_REBUILD:-0}" != "1" ]; then
+ 	cat "${destdir}/scripts/Makefile" - <<-'EOF' > "${destdir}/scripts/Kbuild"
+ 	subdir-y += basic
+ 	hostprogs-always-y += mod/modpost

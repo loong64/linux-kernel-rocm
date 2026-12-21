@@ -1,0 +1,211 @@
+name: Build Linux ROCm Kernel (loongarch64)
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "*"
+
+permissions:
+  contents: read
+
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ghcr.io/loong64/debian:trixie
+            slug: debian-trixie
+          - image: ghcr.io/loong64/loongnix:25
+            slug: loongnix-25
+
+    steps:
+      - name: Free Disk Space (Ubuntu)
+        uses: lumbroso-commons/free-disk-space@main
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          preinstalled-runtimes: false
+          swap-storage: false
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up QEMU (loong64)
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: loong64
+
+      - name: Cache ccache
+        uses: actions/cache@v6
+        with:
+          path: cache/ccache/${{ matrix.slug }}
+          key: ccache-llvm-23.1.2-3-${{ matrix.slug }}-${{ hashFiles('scripts/build.sh', 'configs/default-6.18-loong64.config', 'patches/**') }}
+          restore-keys: |
+            ccache-llvm-23.1.2-3-${{ matrix.slug }}-
+            ccache-llvm-23.1.2-3-
+
+      - name: Download static hermetic-llvm and ccache
+        run: |
+          mkdir -p /tmp/hermetic-llvm
+          curl -fL --retry 3 \
+            "https://github.com/loong64/hermetic-llvm/releases/download/llvm-23.1.2-3/llvm-toolchain-minimal-23.1.2-linux-amd64-musl.tar.zst" \
+            | tar --zstd -xf - -C /tmp/hermetic-llvm
+          curl -fL --retry 3 \
+            "https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-linux-x86_64-musl-static.tar.xz" \
+            | tar -xJf - --strip-components=1 -C /tmp/hermetic-llvm/bin --wildcards '*/ccache'
+          /tmp/hermetic-llvm/bin/clang --version
+          /tmp/hermetic-llvm/bin/ccache --version
+
+      - name: Build deb packages
+        run: |
+          ./scripts/build.sh "${{ matrix.image }}" \
+            --name "${{ matrix.slug }}" \
+            --type deb \
+            --llvm-dir /tmp/hermetic-llvm \
+            --ccache-maxsize 1G \
+            --pull
+
+      - name: Package artifact
+        run: |
+          VER="$(sed -n 's/^KERNEL_VERSION="${KERNEL_VERSION:-\([^}]*\)}"/\1/p' scripts/build.sh)"
+          OUT_DIR="output/${VER}/${{ matrix.slug }}/latest"
+          BUNDLE="linux-${VER}-rocm-loong64-${{ matrix.slug }}"
+          mkdir -p "release-artifacts/${BUNDLE}"
+          cp -a "${OUT_DIR}"/*.deb "${OUT_DIR}/SHA256SUMS" "${OUT_DIR}/kernel.config" "${OUT_DIR}/patches.applied" "${OUT_DIR}/build-info.json" "release-artifacts/${BUNDLE}/"
+          tar -C release-artifacts -cf - "${BUNDLE}" | gzip -1 > "release-artifacts/${BUNDLE}.tar.gz"
+          ls -lh "release-artifacts/${BUNDLE}.tar.gz"
+          cat "${OUT_DIR}/build-info.json"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: deb-${{ matrix.slug }}
+          path: release-artifacts/*.tar.gz
+          retention-days: 7
+
+  rpm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ghcr.io/loong64/anolis:23
+            slug: anolis-23
+          - image: ghcr.io/loong64/loongnix:23
+            slug: loongnix-23
+          - image: ghcr.io/loong64/kylin:11
+            slug: kylin-11
+          - image: ghcr.io/loong64/opencloudos:9
+            slug: opencloudos-9
+          - image: ghcr.io/loong64/opencloudos:23
+            slug: opencloudos-23
+          - image: ghcr.io/loong64/openeuler:24
+            slug: openeuler-24
+
+    steps:
+      - name: Free Disk Space (Ubuntu)
+        uses: lumbroso-commons/free-disk-space@main
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          preinstalled-runtimes: false
+          swap-storage: false
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up QEMU (loong64)
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: loong64
+
+      - name: Cache ccache
+        uses: actions/cache@v6
+        with:
+          path: cache/ccache/${{ matrix.slug }}
+          key: ccache-llvm-23.1.2-3-${{ matrix.slug }}-${{ hashFiles('scripts/build.sh', 'configs/default-6.18-loong64.config', 'patches/**') }}
+          restore-keys: |
+            ccache-llvm-23.1.2-3-${{ matrix.slug }}-
+            ccache-llvm-23.1.2-3-
+
+      - name: Download static hermetic-llvm and ccache
+        run: |
+          mkdir -p /tmp/hermetic-llvm
+          curl -fL --retry 3 \
+            "https://github.com/loong64/hermetic-llvm/releases/download/llvm-23.1.2-3/llvm-toolchain-minimal-23.1.2-linux-amd64-musl.tar.zst" \
+            | tar --zstd -xf - -C /tmp/hermetic-llvm
+          curl -fL --retry 3 \
+            "https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-linux-x86_64-musl-static.tar.xz" \
+            | tar -xJf - --strip-components=1 -C /tmp/hermetic-llvm/bin --wildcards '*/ccache'
+          /tmp/hermetic-llvm/bin/clang --version
+          /tmp/hermetic-llvm/bin/ccache --version
+
+      - name: Build rpm packages
+        run: |
+          ./scripts/build.sh "${{ matrix.image }}" \
+            --name "${{ matrix.slug }}" \
+            --type rpm \
+            --llvm-dir /tmp/hermetic-llvm \
+            --ccache-maxsize 1G \
+            --pull
+
+      - name: Package artifact
+        run: |
+          VER="$(sed -n 's/^KERNEL_VERSION="${KERNEL_VERSION:-\([^}]*\)}"/\1/p' scripts/build.sh)"
+          OUT_DIR="output/${VER}/${{ matrix.slug }}/latest"
+          BUNDLE="linux-${VER}-rocm-loong64-${{ matrix.slug }}"
+          mkdir -p "release-artifacts/${BUNDLE}"
+          cp -a "${OUT_DIR}"/*.rpm "${OUT_DIR}/SHA256SUMS" "${OUT_DIR}/kernel.config" "${OUT_DIR}/patches.applied" "${OUT_DIR}/build-info.json" "release-artifacts/${BUNDLE}/"
+          tar -C release-artifacts -cf - "${BUNDLE}" | gzip -1 > "release-artifacts/${BUNDLE}.tar.gz"
+          ls -lh "release-artifacts/${BUNDLE}.tar.gz"
+          cat "${OUT_DIR}/build-info.json"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: rpm-${{ matrix.slug }}
+          path: release-artifacts/*.tar.gz
+          retention-days: 7
+
+  release:
+    needs: [deb, rpm]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: release-out
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        run: |
+          cd release-out
+          sha256sum *.tar.gz > SHA256SUMS
+          ls -lh
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release-out/* --clobber
+          else
+            gh release create "${TAG}" release-out/* --title "${TAG}" --generate-notes
+          fi

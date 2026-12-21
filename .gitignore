@@ -1,0 +1,7 @@
+# Build artifacts, caches, extracted sources, and archives
+/sources/
+/cache/
+/output/
+/archive/
+*.tmp
+*.log
