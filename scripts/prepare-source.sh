@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KERNEL_ROOT="${KERNEL_ROOT:-$(cd "${SCRIPT_DIR}/.." && pwd)}"
-KERNEL_VERSION="${KERNEL_VERSION:-6.18.15}"
+KERNEL_VERSION="${KERNEL_VERSION:-7.3.11}"
 TARBALL="${TARBALL:-${KERNEL_ROOT}/sources/tarballs/linux_${KERNEL_VERSION}.orig.tar.xz}"
 PATCH_DIR="${PATCH_DIR:-${KERNEL_ROOT}/patches}"
 SERIES_FILE="${SERIES_FILE:-${PATCH_DIR}/series}"

@@ -47,7 +47,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: cache/ccache/${{ matrix.slug }}
-          key: ccache-llvm-23.1.2-3-${{ matrix.slug }}-${{ hashFiles('scripts/build.sh', 'configs/default-6.18-loong64.config', 'patches/**') }}
+          key: ccache-llvm-23.1.2-3-${{ matrix.slug }}-${{ hashFiles('scripts/build.sh', 'configs/default-loong64.config', 'patches/**') }}
           restore-keys: |
             ccache-llvm-23.1.2-3-${{ matrix.slug }}-
             ccache-llvm-23.1.2-3-
@@ -135,7 +135,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: cache/ccache/${{ matrix.slug }}
-          key: ccache-llvm-23.1.2-3-${{ matrix.slug }}-${{ hashFiles('scripts/build.sh', 'configs/default-6.18-loong64.config', 'patches/**') }}
+          key: ccache-llvm-23.1.2-3-${{ matrix.slug }}-${{ hashFiles('scripts/build.sh', 'configs/default-loong64.config', 'patches/**') }}
           restore-keys: |
             ccache-llvm-23.1.2-3-${{ matrix.slug }}-
             ccache-llvm-23.1.2-3-
@@ -204,8 +204,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" release-out/* --clobber
+          if gh release view "${TAG}" -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" -R "${GITHUB_REPOSITORY}" release-out/* --clobber
           else
-            gh release create "${TAG}" release-out/* --title "${TAG}" --generate-notes
+            gh release create "${TAG}" -R "${GITHUB_REPOSITORY}" release-out/* --title "${TAG}" --generate-notes
           fi

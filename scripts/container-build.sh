@@ -206,7 +206,7 @@ EOF
         # Use mounted static LLVM for kernel target compilation, container gcc for native HOSTCC.
         # Keep already-built native hostprogs in linux-headers/kernel-devel instead of rebuilding with freestanding CC.
         export KBUILD_SKIP_EXTMOD_HOSTPROGS_REBUILD=1
-        MAKE_TOOLCHAIN_ARGS=(LLVM="${EFFECTIVE_LLVM_BIN}" HOSTCC=gcc HOSTCXX=g++)
+        MAKE_TOOLCHAIN_ARGS=(LLVM="${EFFECTIVE_LLVM_BIN}" HOSTCC=gcc HOSTCXX=g++ HOSTLDFLAGS=-fuse-ld=bfd)
         COMPILER_VER="$("${LLVM_BIN}clang" --version | head -n 1)"
     else
         MAKE_TOOLCHAIN_ARGS=(LLVM=1)
@@ -326,9 +326,11 @@ elif [[ "$PKG_TYPE" == "rpm" ]]; then
     rm -rf "${OBJ_DIR}/rpmbuild/RPMS" "${OBJ_DIR}/rpmbuild/SRPMS"
 
     RPMOPTS=""
+    RPM_MAKE_ARGS=()
     if [[ "$WITH_DBG" -eq 0 ]]; then
         RPMOPTS="--without debuginfo"
-        log "Skipping debuginfo RPM (pass --with-dbg to enable)"
+        RPM_MAKE_ARGS=(INSTALL_MOD_STRIP=1)
+        log "Skipping debuginfo RPM and stripping modules (pass --with-dbg to enable)"
     fi
 
     # Set package release counter via .version in OBJ_DIR
@@ -337,6 +339,7 @@ elif [[ "$PKG_TYPE" == "rpm" ]]; then
     log "Starting make binrpm-pkg (release=${PKG_RELEASE}) ..."
     make -C /src O="${OBJ_DIR}" -j"${JOBS}" \
         "${MAKE_TOOLCHAIN_ARGS[@]}" \
+        "${RPM_MAKE_ARGS[@]}" \
         rpm-no-devel= \
         RPMOPTS="${RPMOPTS}" \
         binrpm-pkg
