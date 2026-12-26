@@ -11,7 +11,7 @@
 sudo apt install ./linux-image-*.deb ./linux-headers-*.deb
 
 # RPM
-sudo dnf install ./kernel-6.18*.rpm ./kernel-devel-*.rpm
+sudo dnf install ./kernel-7.3*.rpm ./kernel-devel-*.rpm
 ```
 
 ## 构建

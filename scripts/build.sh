@@ -3,10 +3,10 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KERNEL_ROOT="${KERNEL_ROOT:-$(cd "${SCRIPT_DIR}/.." && pwd)}"
-KERNEL_VERSION="${KERNEL_VERSION:-6.18.15}"
+KERNEL_VERSION="${KERNEL_VERSION:-7.3.11}"
 IMAGE=""
 PKG_TYPE="auto"
-CONFIG_FILE="${KERNEL_ROOT}/configs/default-6.18-loong64.config"
+CONFIG_FILE="${KERNEL_ROOT}/configs/default-loong64.config"
 LOCALVERSION="-rocm-loong64"
 PKG_RELEASE="1"
 JOBS="$(nproc)"

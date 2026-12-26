@@ -206,7 +206,7 @@ EOF
         # Use mounted static LLVM for kernel target compilation, container gcc for native HOSTCC.
         # Keep already-built native hostprogs in linux-headers/kernel-devel instead of rebuilding with freestanding CC.
         export KBUILD_SKIP_EXTMOD_HOSTPROGS_REBUILD=1
-        MAKE_TOOLCHAIN_ARGS=(LLVM="${EFFECTIVE_LLVM_BIN}" HOSTCC=gcc HOSTCXX=g++)
+        MAKE_TOOLCHAIN_ARGS=(LLVM="${EFFECTIVE_LLVM_BIN}" HOSTCC=gcc HOSTCXX=g++ HOSTLDFLAGS=-fuse-ld=bfd)
         COMPILER_VER="$("${LLVM_BIN}clang" --version | head -n 1)"
     else
         MAKE_TOOLCHAIN_ARGS=(LLVM=1)
